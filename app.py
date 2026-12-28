@@ -33,15 +33,12 @@ LOCATION_NAME = "Potheri Railway Station"
 FIREBASE_DB_URL = "YOUR_FIREBASE_DB_URL_HERE"
 
 # Twilio Credentials
-TWILIO_ACCOUNT_SID = "YOUR_TWILIO_ACCOUNT_SID_HERE"
-TWILIO_AUTH_TOKEN = "YOUR_TWILIO_AUTH_TOKEN_HERE"
-TWILIO_PHONE_NUMBER = "YOUR_TWILIO_PHONE_NUMBER_HERE"
+TWILIO_ACCOUNT_SID = os.getenv("TWILIO_ACCOUNT_SID", "").strip()
+TWILIO_AUTH_TOKEN = os.getenv("TWILIO_AUTH_TOKEN", "").strip()
+TWILIO_PHONE_NUMBER = os.getenv("TWILIO_PHONE_NUMBER", "").strip()
 
 # Unified Authority Contact List
-AUTHORITY_NUMBERS = [
-    "+11234567890", # Replace with actual authority numbers
-    "+10987654321"
-]
+AUTHORITY_NUMBERS = [n.strip() for n in os.getenv("AUTHORITY_NUMBERS", "").split(",") if n.strip()]
 
 
 # --- Service Initialization ---
@@ -68,16 +65,19 @@ def load_yolo_model():
 
 # --- Core Functions ---
 def send_sms_dispatch(message, to_numbers):
-    if TWILIO_ACCOUNT_SID == "YOUR_TWILIO_ACCOUNT_SID_HERE" or not to_numbers:
-        st.warning("Twilio credentials or authority numbers are not configured. Cannot send SMS.")
-        return
+    if (os.getenv("CROWDSAFE_SMS_ENABLED") != "1" or not to_numbers
+            or not all((TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_PHONE_NUMBER))):
+        st.warning("SMS disabled or incomplete configuration. No SMS sent.")
+        return False
     try:
         client = Client(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN)
         for number in to_numbers:
             client.messages.create(body=message, from_=TWILIO_PHONE_NUMBER, to=number)
-        st.toast(f"✅ Alert dispatched successfully.")
-    except Exception as e:
-        st.error(f"Twilio Error: {e}")
+        st.toast("SMS request accepted.")
+        return True
+    except Exception:
+        st.error("SMS request failed. Check configuration and provider status.")
+        return False
 
 def analyze_crowd_density(boxes, proximity_threshold, cluster_threshold):
     centers = [((box[0] + box[2]) / 2, (box[1] + box[3]) / 2) for box in boxes]
@@ -175,7 +175,7 @@ if start_button:
             incident_id = str(uuid.uuid4())
             st.session_state.incident = {"id": incident_id, "dense_count": dense_count}
             alert_message = f"Urgent Alert: High-density crowd at {LOCATION_NAME}. Risk of stampede with {dense_count} individuals. Incident ID: {incident_id}"
-            send_sms_dispatch(alert_message, AUTHORITY_NUMBERS)
+            st.session_state.incident["sms_accepted"] = send_sms_dispatch(alert_message, AUTHORITY_NUMBERS)
         
         elif crowd_level != "High" and st.session_state.incident is not None:
             st.session_state.incident = None
@@ -191,8 +191,8 @@ if start_button:
         with response_placeholder.container():
             incident = st.session_state.get('incident')
             if incident:
-                st.info(f"**Active Incident:** Alert sent for incident {incident['id'][:6]}...")
-                st.metric("Status", "Alert Dispatched to Authorities")
+                st.info(f"**Active Incident:** Incident {incident['id'][:6]}...")
+                st.metric("SMS status", "Request accepted" if incident.get("sms_accepted") else "Not confirmed")
             else:
                 st.success("No active high-density incidents.")
         
