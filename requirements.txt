@@ -20,4 +20,4 @@ firebase-admin==6.5.0
 twilio==8.9.0
 
 # Environment Variable Management
-python-dotenv==1.0.1
+python-dotenv==1.2.2
