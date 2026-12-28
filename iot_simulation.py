@@ -9,13 +9,14 @@ import random
 import time
 from datetime import datetime, timedelta
 import threading
+import os
 from twilio.rest import Client
 
 # Twilio Configuration
-TWILIO_ACCOUNT_SID = "YOUR_TWILIO_ACCOUNT_SID"  # Replace with your Twilio Account SID
-TWILIO_AUTH_TOKEN = "YOUR_TWILIO_AUTH_TOKEN"  # Replace with your Twilio Auth Token
-TWILIO_PHONE_NUMBER = "+1234567890"  # Replace with your Twilio phone number
-CITIZEN_PHONE_NUMBERS = ["+1987654321"]  # Replace with citizen phone numbers to notify
+TWILIO_ACCOUNT_SID = os.getenv("TWILIO_ACCOUNT_SID", "").strip()
+TWILIO_AUTH_TOKEN = os.getenv("TWILIO_AUTH_TOKEN", "").strip()
+TWILIO_PHONE_NUMBER = os.getenv("TWILIO_PHONE_NUMBER", "").strip()
+CITIZEN_PHONE_NUMBERS = [n.strip() for n in os.getenv("CITIZEN_PHONE_NUMBERS", "").split(",") if n.strip()]
 
 class IoTSensorSimulator:
     def __init__(self):
@@ -178,6 +179,10 @@ def send_sms_notification(message, location, count):
     """
     Send SMS notification to citizens using Twilio
     """
+    if (os.getenv("CROWDSAFE_SMS_ENABLED") != "1" or not CITIZEN_PHONE_NUMBERS
+            or not all((TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_PHONE_NUMBER))):
+        print("SMS disabled or incomplete configuration. No SMS sent.")
+        return False
     try:
         # Initialize Twilio client
         client = Client(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN)
@@ -192,10 +197,10 @@ def send_sms_notification(message, location, count):
                 from_=TWILIO_PHONE_NUMBER,
                 to=phone_number
             )
-            print(f"📱 SMS notification sent to {phone_number}")
+            print("SMS request accepted.")
         return True
-    except Exception as e:
-        print(f"Failed to send SMS notification: {e}")
+    except Exception:
+        print("SMS request failed. Check configuration and provider status.")
         return False
 
 def send_test_alert():
