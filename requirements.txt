@@ -7,7 +7,7 @@ streamlit==1.35.0
 # AI and Computer Vision
 ultralytics==8.1.27
 opencv-python-headless==4.9.0.80
-torch==2.2.1
+torch==2.13.0
 torchvision==0.17.1
 numpy==1.26.4
 
