@@ -25,12 +25,12 @@ st.set_page_config(
 # WARNING: Do not commit this file to a public GitHub repository with real credentials.
 
 # File Paths and Location
-VIDEO_PATH = "local_train.mp4"
-FIREBASE_KEY_PATH = "firebase-credentials.json"
+VIDEO_PATH = os.getenv("VIDEO_PATH", "local_train.mp4")
+FIREBASE_KEY_PATH = os.getenv("FIREBASE_KEY_PATH", "").strip()
 LOCATION_NAME = "Potheri Railway Station"
 
 # Firebase Database URL
-FIREBASE_DB_URL = "YOUR_FIREBASE_DB_URL_HERE"
+FIREBASE_DB_URL = os.getenv("FIREBASE_DB_URL", "").strip()
 
 # Twilio Credentials
 TWILIO_ACCOUNT_SID = os.getenv("TWILIO_ACCOUNT_SID", "").strip()
@@ -44,23 +44,23 @@ AUTHORITY_NUMBERS = [n.strip() for n in os.getenv("AUTHORITY_NUMBERS", "").split
 # --- Service Initialization ---
 @st.cache_resource
 def init_firebase():
-    if FIREBASE_DB_URL == "YOUR_FIREBASE_DB_URL_HERE" or not os.path.exists(FIREBASE_KEY_PATH):
+    if not FIREBASE_DB_URL.startswith("https://") or not os.path.isfile(FIREBASE_KEY_PATH):
         return False
     try:
         cred = credentials.Certificate(FIREBASE_KEY_PATH)
         if not firebase_admin._apps:
             firebase_admin.initialize_app(cred, {'databaseURL': FIREBASE_DB_URL})
         return True
-    except Exception as e:
-        st.error(f"Firebase initialization failed: {e}")
+    except Exception:
+        st.error("Firebase setup failed. Check the credential path and database URL.")
         return False
 
 @st.cache_resource
 def load_yolo_model():
     try: 
         return YOLO("yolov8n.pt")
-    except Exception as e:
-        st.error(f"Failed to load YOLO model: {e}")
+    except Exception:
+        st.error("Model setup failed. Check the local weights and dependency versions.")
         return None
 
 # --- Core Functions ---
@@ -146,7 +146,7 @@ if start_button:
         if model and os.path.exists(VIDEO_PATH):
             cap = cv2.VideoCapture(VIDEO_PATH)
         else:
-            st.error(f"Model loaded, but video file not found at '{VIDEO_PATH}'. Please check the path."); st.stop()
+            st.error("Video unavailable. Check VIDEO_PATH."); st.stop()
 
     # --- Main Processing Loop for both modes ---
     while not st.session_state.get('stop', False):
