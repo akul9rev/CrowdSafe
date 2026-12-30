@@ -28,14 +28,18 @@ class IoTSensorSimulator:
         """
         Initialize Firebase with the project configuration
         """
+        key_path = os.getenv("FIREBASE_KEY_PATH", "").strip()
+        url = os.getenv("FIREBASE_DB_URL", "").strip()
+        if not url.startswith("https://") or not os.path.isfile(key_path):
+            print("Set FIREBASE_KEY_PATH and an HTTPS FIREBASE_DB_URL to use the simulator.")
+            return False
         try:
-            cred = credentials.Certificate("firebase-key.json")
-            firebase_admin.initialize_app(cred, {
-                'databaseURL': 'YOUR DATABASE URL'
-            })
-            print("Firebase initialized successfully")
-        except Exception as e:
-            print(f"Firebase initialization error: {e}")
+            cred = credentials.Certificate(key_path)
+            firebase_admin.initialize_app(cred, {"databaseURL": url})
+            return True
+        except Exception:
+            print("Firebase setup failed. Check the credential path and database URL.")
+            return False
     
     def simulate_entry_exit(self):
         """
@@ -121,8 +125,8 @@ class IoTSensorSimulator:
             
             print(f"📡 Sent to Firebase: {self.current_count} people | Status: {current_status} | Event: {event_type}")
             
-        except Exception as e:
-            print(f"Firebase error: {e}")
+        except Exception:
+            print("Firebase operation failed. Check connectivity and database permissions.")
     
     def get_crowd_status(self):
         """
@@ -221,15 +225,16 @@ def send_test_alert():
         
         # Also send SMS notification
         send_sms_notification("High crowd density detected!", "Main Plaza", 95)
-    except Exception as e:
-        print(f"Alert error: {e}")
+    except Exception:
+        print("Firebase operation failed. Check connectivity and database permissions.")
 
 if __name__ == "__main__":
     # Create simulator instance
     simulator = IoTSensorSimulator()
     
     # Initialize Firebase
-    simulator.init_firebase()
+    if not simulator.init_firebase():
+        raise SystemExit(1)
     
     print("\n🔧 IoT Sensor Simulator")
     print("1. Run continuous simulation")
@@ -250,7 +255,6 @@ if __name__ == "__main__":
         
         elif choice == "2":
             simulator.send_to_firebase("TEST", "0")
-            print("✅ Test data sent")
         
         elif choice == "3":
             send_test_alert()
