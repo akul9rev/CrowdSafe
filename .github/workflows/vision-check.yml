@@ -1,0 +1,37 @@
+name: CrowdSafe dependency check
+on:
+  push:
+    branches: [security/vision-pair]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Resolve CPU dependencies and test synthetic inference
+        env:
+          YOLO_OFFLINE: 'true'
+          YOLO_AUTOINSTALL: 'false'
+          OMP_NUM_THREADS: '2'
+        run: |
+          set -eu
+          python3 -m venv /tmp/crowdsafe-ci
+          source /tmp/crowdsafe-ci/bin/activate
+          python -m pip install --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu torch==2.13.0 torchvision==0.28.0
+          python -m pip install --only-binary=:all: -r requirements.txt
+          python -m pip check
+          python -m py_compile app.py iot_simulation.py
+          cd /tmp
+          python -I - <<'PY'
+          import torch, torchvision, streamlit, cv2, dotenv, firebase_admin, twilio
+          import numpy as np
+          from ultralytics import YOLO
+          model = YOLO('yolov8n.yaml')
+          results = model.predict(np.zeros((64, 64, 3), dtype=np.uint8), imgsz=64, device='cpu', verbose=False)
+          assert len(results) == 1 and results[0].boxes is not None
+          print('Synthetic inference passed', torch.__version__, torchvision.__version__)
+          PY
