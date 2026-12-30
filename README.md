@@ -1,6 +1,6 @@
 # CrowdSafe: Real-Time Crowd Monitoring Dashboard
 
-[![Python](https://img.shields.io/badge/Python-3.9%2B-blue.svg)](https://www.python.org/)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.25%2B-red.svg)](https://streamlit.io)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
@@ -36,86 +36,48 @@ Follow these steps to set up and run the project on your local machine.
 
 ### Prerequisites
 
-* Python 3.9 or higher
-* Git
+Use Git and Python 3.10–3.12. Only load model weights from sources you trust.
 
-### 1. Clone the Repository
+### Install
 
-```bash
-git clone [https://github.com/samulya896/CROWDSAFE.git](https://github.com/samulya896/CROWDSAFE.git)
-cd CROWDSAFE
+```sh
+git clone https://github.com/akul9rev/CrowdSafe.git
+cd CrowdSafe
+python -m venv .venv
 ```
 
-### 2. Set Up a Virtual Environment
+Activate the environment with `.venv\Scripts\Activate.ps1` in Windows PowerShell or `source .venv/bin/activate` on macOS and Linux. Then run the following commands.
 
-It's highly recommended to use a virtual environment to manage project dependencies.
-
-```bash
-# Create the virtual environment
-python -m venv venv
-
-# Activate it
-# On macOS/Linux:
-source venv/bin/activate
-# On Windows:
-venv\Scripts\activate
+```sh
+python -m pip install -r requirements.txt
+python -m pip check
+python -m streamlit run app.py
 ```
 
-### 3. Install Dependencies
+### Optional services
 
-Install all the required Python libraries using the `requirements.txt` file.
+The dashboard uses `local_train.mp4` by default. Set `VIDEO_PATH` to change it. Firebase and SMS are optional. Leave SMS disabled for local testing.
 
-```bash
-pip install -r requirements.txt
-```
-
-### 4. Configure Environment Variables
-
-This project uses a `.env` file to securely manage API keys and other secrets.
-
-**Create a file named `.env`** in the root of the project directory and paste the following content into it. You must replace the placeholder values with your actual credentials.
+The scripts read environment variables. Use your hosting service's secret settings or export variables in your shell. If you prefer a local environment file, keep it outside the repository. An example with all external services disabled follows.
 
 ```env
-# Path to your local video file
-VIDEO_PATH="local_train.mp4"
-
-# Path to your Firebase credentials file
-FIREBASE_KEY_PATH="firebase-credentials.json"
-
-# Your Firebase Realtime Database URL
-FIREBASE_DB_URL="[https://your-project-id.firebaseio.com](https://your-project-id.firebaseio.com)"
-
-# Twilio Credentials
-TWILIO_ACCOUNT_SID="ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-TWILIO_AUTH_TOKEN="your_twilio_auth_token"
-TWILIO_PHONE_NUMBER="+15017122661"
-
-# General Configuration
-LOCATION_NAME="Your Location Name"
-
-# List of authority phone numbers to alert, separated by commas
-AUTHORITY_NUMBERS="+11234567890,+10987654321"
-```
-**Important:** The `.gitignore` file in this repository is configured to ignore the `.env` file, so your secrets will not be committed.
-
-### 5. Add Local Files
-
-1.  **Firebase Credentials**: Place your Firebase service account key file in the root folder and ensure its name matches the `FIREBASE_KEY_PATH` in your `.env` file (e.g., `firebase-credentials.json`).
-2.  **Video File**: Place your video file in the root folder and ensure its name matches the `VIDEO_PATH` in your `.env` file (e.g., `local_train.mp4`).
-
----
-
-## ▶️ Usage
-
-Once all the dependencies are installed and your `.env` file is configured, run the Streamlit application from your terminal:
-
-```bash
-streamlit run app.py
+FIREBASE_KEY_PATH=
+FIREBASE_DB_URL=
+CROWDSAFE_SMS_ENABLED=0
+TWILIO_ACCOUNT_SID=
+TWILIO_AUTH_TOKEN=
+TWILIO_PHONE_NUMBER=
+AUTHORITY_NUMBERS=
+CITIZEN_PHONE_NUMBERS=
 ```
 
-The application will open in a new tab in your web browser.
+To use that file, install `python-dotenv[cli]==1.2.2` and run `python -m dotenv -f /path/to/private.env run -- python -m streamlit run app.py`. Replace the example path with your own.
 
----
+The IoT simulator requires Firebase. Set `FIREBASE_KEY_PATH` to the absolute path of a dedicated service account JSON file outside the checkout and `FIREBASE_DB_URL` to your HTTPS database URL. Use a separate test project with minimal permissions. Run `python iot_simulation.py` with those variables set. The simulator writes to the configured database.
+
+SMS requires an explicit `CROWDSAFE_SMS_ENABLED=1` and Twilio credentials. The dashboard uses `AUTHORITY_NUMBERS` and the simulator uses `CITIZEN_PHONE_NUMBERS`. Use only consenting recipients. Messages can incur charges.
+
+Never commit keys, private environment files or logs. Ignore rules cannot remove secrets from previous commits. Revoke any exposed credentials at the provider.
 
 ## 📊 Data Flow
 
