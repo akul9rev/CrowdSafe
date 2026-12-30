@@ -1,7 +1,7 @@
 
 
 # Main dashboard framework
-streamlit==1.35.0
+streamlit==1.54.0
 
 
 # AI and Computer Vision
