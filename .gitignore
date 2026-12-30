@@ -5,3 +5,13 @@
 *.log
 firebase-key.json
 .streamlit/secrets.toml
+
+# Keep local cloud credentials and private keys out of Git
+firebase-credentials.json
+*-firebase-adminsdk-*.json
+serviceAccountKey.json
+service-account-key.json
+application_default_credentials.json
+*.pem
+*.p12
+*.key
